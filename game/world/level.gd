@@ -56,6 +56,8 @@ func _ready() -> void:
 	# face the first corridor
 	player.rotation.y = randf() * TAU
 	set_objective()
+	if ShaderWarmup.enabled():
+		_warm_shaders.call_deferred()
 	Events.message.emit("DECK %d — %s" % [deck_index + 1, ThemeData.deck(deck_index).name.to_upper()], 3.0)
 
 func _build_objectives() -> void:
@@ -141,6 +143,13 @@ func _place_caches() -> void:
 		# Tuning Kits: one guaranteed in each vault, sometimes in caches
 		if (room.type == &"vault" or (room.type == &"cache" and r.randf() < 0.35)) and not room.spawns.is_empty():
 			spawn_pickup(&"tuning", DeckGen.cell_to_world(room.spawns[r.randi_range(0, room.spawns.size() - 1)]))
+
+func _warm_shaders() -> void:
+	if not is_instance_valid(player) or player.camera == null:
+		return
+	var w := ShaderWarmup.new()
+	w.level = self
+	player.camera.add_child(w)
 
 func _place_hazards() -> void:
 	var hr := RandomNumberGenerator.new()

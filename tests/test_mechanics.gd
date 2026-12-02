@@ -120,3 +120,22 @@ func test_lamplighter_paints_then_cancels_without_sight() -> void:
 		check(l.laser.visible, "laser should show while painting")
 	level.queue_free()
 	await frames(2)
+
+func test_pickup_collects_by_distance() -> void:
+	var level := _level(0, 654)
+	var o := _start(level)
+	level.player.global_position = o + Vector3(0, 0.1, 0)
+	await frames(10)
+	Game.integrity = 50.0
+	var p := Pickup.new()
+	p.kind = &"repair"
+	level.add_child(p)
+	p.global_position = o + Vector3(6, 0, 0)
+	await frames(10)
+	check(is_instance_valid(p), "far pickup collected")
+	p.global_position = level.player.global_position + Vector3(0.4, 0, 0)
+	await frames(10)
+	check(not is_instance_valid(p), "near pickup not collected")
+	check(Game.integrity > 50.0, "repair did not heal")
+	level.queue_free()
+	await frames(2)

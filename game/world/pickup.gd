@@ -1,6 +1,11 @@
 class_name Pickup
-extends Area3D
-## Repair / plating / feedstock / charge pickups.
+extends Node3D
+## Repair / plating / feedstock / charge / tuning pickups.
+## Collected by a distance check instead of an Area3D: Godot 4.3's Area3D body tracking logged
+## "disconnect a nonexistent connection (tree_entered/tree_exiting)" on the player in the
+## Windows benchmark, and a radius test is cheaper for a handful of pickups anyway.
+
+const RADIUS := 1.1
 
 const COLORS := {&"repair": Color(0.3, 1.0, 0.45), &"plating": Color(0.4, 0.7, 1.0),
 	&"ammo": Color(1.0, 0.85, 0.3), &"charge": Color(0.75, 0.5, 1.0), &"tuning": Color(0.35, 0.75, 1.0)}
@@ -10,15 +15,6 @@ var mesh: MeshInstance3D
 var t := 0.0
 
 func _ready() -> void:
-	collision_layer = 8
-	collision_mask = 2
-	monitoring = true
-	var cs := CollisionShape3D.new()
-	var sp := SphereShape3D.new()
-	sp.radius = 0.9
-	cs.shape = sp
-	cs.position.y = 0.6
-	add_child(cs)
 	var c: Color = COLORS[kind]
 	match kind:
 		&"repair":
@@ -48,12 +44,21 @@ func _ready() -> void:
 			mesh = Meshes.cyl(0.18, 0.45, c, 2.0, 6)
 	mesh.position.y = 0.7
 	add_child(mesh)
-	body_entered.connect(_on_body)
 
 func _process(delta: float) -> void:
 	t += delta
 	mesh.rotation.y = t * 2.0
 	mesh.position.y = 0.7 + sin(t * 3.0) * 0.1
+
+func _physics_process(_delta: float) -> void:
+	if is_queued_for_deletion():
+		return
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p == null:
+		return
+	var d := p.global_position - global_position
+	if Vector2(d.x, d.z).length() <= RADIUS and d.y > -1.0 and d.y < 1.6:
+		_on_body(p)
 
 func _on_body(b: Node) -> void:
 	if not (b is Player) or not b.alive:
